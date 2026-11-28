@@ -84,7 +84,7 @@ main {
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 7px 9px;
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .toolbar input[type="search"] { min-width: 220px; }
@@ -159,18 +159,74 @@ main {
 .actions { margin: 6px 0 0; display: flex; gap: 12px; align-items: center; }
 
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;
   border-radius: 8px;
-  padding: 8px 14px;
+  padding: 8px 16px;
 }
 
 .btn.big { font-size: 16px; padding: 11px 20px; }
 .details { font-size: 14px; font-weight: 600; }
+
+/* Savings calculator: tick box on each card, totals bar pinned to the
+   bottom of the screen once at least one deal is picked. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.pick-box { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+
+.detail .pick { border-top: 0; padding-top: 0; margin-top: 10px; }
+
+.listbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(920px, calc(100vw - 24px));
+  background: var(--ink);
+  color: #fff;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(33, 26, 21, 0.35);
+}
+
+.listbar-save { color: #ffd9a8; }
+
+.listbar-clear {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid #fff;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  flex: none;
+}
+
+body.has-picks main { padding-bottom: 120px; }
 
 .empty { font-size: 15px; color: var(--muted); padding: 24px 4px; }
 
@@ -209,4 +265,5 @@ main {
   .toolbar label { flex: 1 1 44%; }
   .detail { padding: 16px; }
   .detail h1 { font-size: 22px; }
+  .listbar { left: 12px; right: 12px; transform: none; max-width: none; flex-wrap: wrap; }
 }

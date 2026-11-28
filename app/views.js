@@ -1,5 +1,6 @@
-// Renderers: the deal board (cards) and one deal's page. Pure functions of
-// the deal data plus the current filter state — main.js owns the state.
+// Renderers: the deal board (cards), one deal's page, and the "my list"
+// savings bar. Pure functions of the deal data plus the current filter
+// state — main.js owns the state, including which deals are picked.
 
 import { money, discountPct, saving, dealScore, VERDICT_LABEL, checkedLabel, esc } from "./format.js";
 
@@ -21,7 +22,13 @@ function alsoAtLine(deal) {
   return `<p class="also">Also at ${parts}</p>`;
 }
 
-export function dealCard(deal) {
+// The savings-calculator tick box on every card and deal page. main.js
+// listens for changes on ".pick" and keeps the totals bar in sync.
+function pickBox(deal, picked) {
+  return `<label class="pick"><input type="checkbox" class="pick-box" data-pick="${deal.id}"${picked ? " checked" : ""}> Add to my list</label>`;
+}
+
+export function dealCard(deal, picked = false) {
   const pct = discountPct(deal);
   return `<article class="card">
     <div class="card-top">
@@ -34,7 +41,25 @@ export function dealCard(deal) {
     ${alsoAtLine(deal)}
     <p class="meta">${checkedLabel(deal.checked)} · ${esc(deal.source)}</p>
     <p class="actions"><a class="btn" href="${esc(deal.url)}" target="_blank" rel="noopener">See it at ${esc(deal.store)}</a> <a class="details" href="#/deal/${deal.id}">Details</a></p>
+    ${pickBox(deal, picked)}
   </article>`;
+}
+
+// Totals for the picked deals: what you'd pay, what it would normally
+// cost, and the saving in dollars and percent. Empty string when the
+// list is empty, so the bar only appears once something is picked.
+export function listSummary(deals, picks) {
+  const chosen = deals.filter((d) => picks.has(d.id));
+  if (!chosen.length) return "";
+  const pay = chosen.reduce((sum, d) => sum + d.price, 0);
+  const normal = chosen.reduce((sum, d) => sum + d.was, 0);
+  const saved = normal - pay;
+  const pct = Math.round((saved / normal) * 100);
+  const noun = chosen.length === 1 ? "deal" : "deals";
+  return `<div class="listbar" role="status">
+    <span class="listbar-main">My list: ${chosen.length} ${noun} · Pay <strong>${money(pay)}</strong> · Was ${money(normal)} · <strong class="listbar-save">You save ${money(saved)} (${pct}% off)</strong></span>
+    <button type="button" class="listbar-clear" id="clear-list">Clear list</button>
+  </div>`;
 }
 
 export function boardView(deals, state) {
@@ -55,13 +80,14 @@ export function boardView(deals, state) {
     if (state.sort === "ends-asc") return endsKey(a) - endsKey(b);
     return dealScore(b) - dealScore(a);
   });
-  const cards = sorted.map(dealCard).join("");
+  const cards = sorted.map((d) => dealCard(d, state.picks.has(d.id))).join("");
   const empty = `<p class="empty">No deals match those filters. <a href="#/" id="clear-filters">Clear filters</a></p>`;
   return `<p class="count">${sorted.length} of ${deals.length} deals</p>
-    <section class="grid">${cards || empty}</section>`;
+    <section class="grid">${cards || empty}</section>
+    <div id="listbar-wrap">${listSummary(deals, state.picks)}</div>`;
 }
 
-export function dealView(deal) {
+export function dealView(deal, picked = false, summaryHtml = "") {
   const pct = discountPct(deal);
   const others = (deal.alsoAt || [])
     .map((a) => `<tr><td>${esc(a.store)}</td><td>${money(a.price)}</td><td>${a.price < deal.price ? "cheaper here" : a.price > deal.price ? "more here" : "same price"}</td></tr>`)
@@ -86,5 +112,7 @@ export function dealView(deal) {
       <li>Prices move during Black Friday weekend; the store page is the live price.</li>
     </ul>
     <p class="actions"><a class="btn big" href="${esc(deal.url)}" target="_blank" rel="noopener">Open at ${esc(deal.store)}</a></p>
-  </article>`;
+    ${pickBox(deal, picked)}
+  </article>
+  <div id="listbar-wrap">${summaryHtml}</div>`;
 }

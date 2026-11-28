@@ -3,12 +3,12 @@
 // the board is a pure function of data.js and the controls below.
 
 import { deals, CHECKED_AT } from "./data.js";
-import { boardView, dealView } from "./views.js";
+import { boardView, dealView, listSummary } from "./views.js";
 import { checkedLabel } from "./format.js";
 
 const app = document.getElementById("app");
 
-const state = { query: "", category: "All", store: "All", minPct: 0, sort: "best" };
+const state = { query: "", category: "All", store: "All", minPct: 0, sort: "best", picks: new Set() };
 
 function options(values, current) {
   return values
@@ -71,12 +71,39 @@ function route() {
   const m = hash.match(/^#\/deal\/(.+)$/);
   if (m) {
     const deal = deals.find((d) => d.id === m[1]);
-    app.innerHTML = deal ? dealView(deal) : `<p class="empty">Deal not found. <a href="#/">Back to all deals</a></p>`;
+    app.innerHTML = deal
+      ? dealView(deal, state.picks.has(deal.id), listSummary(deals, state.picks))
+      : `<p class="empty">Deal not found. <a href="#/">Back to all deals</a></p>`;
   } else {
     renderBoard();
   }
+  document.body.classList.toggle("has-picks", state.picks.size > 0);
   window.scrollTo(0, 0);
 }
+
+// Savings calculator: ticking "Add to my list" updates the totals bar
+// in place (no re-render, so scroll and focus stay put). Delegated, so
+// it survives board re-renders from the filters.
+function syncListbar() {
+  const wrap = document.getElementById("listbar-wrap");
+  if (wrap) wrap.innerHTML = listSummary(deals, state.picks);
+  document.body.classList.toggle("has-picks", state.picks.size > 0);
+}
+
+document.addEventListener("change", (e) => {
+  const box = e.target.closest(".pick-box");
+  if (!box) return;
+  if (box.checked) state.picks.add(box.dataset.pick);
+  else state.picks.delete(box.dataset.pick);
+  syncListbar();
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#clear-list")) return;
+  state.picks.clear();
+  document.querySelectorAll(".pick-box").forEach((b) => { b.checked = false; });
+  syncListbar();
+});
 
 document.getElementById("checked-note").textContent =
   `${deals.length} deals · ${checkedLabel(CHECKED_AT)} · every price names its source`;
